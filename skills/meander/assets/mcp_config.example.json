@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "flow": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/flow-mcp/dist/index.js"],
+      "timeoutSeconds": 120,
+      "tools": {
+        "flow_status": { "eager": true },
+        "flow_generate": { "eager": true },
+        "flow_wait": { "eager": true },
+        "flow_agent_images": { "eager": true },
+        "flow_assets": { "eager": true },
+        "flow_download": { "eager": true }
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BRAND: the world of SUBJECT</title>
+  <meta name="description" content="Scroll to fly through the world of BRAND." />
+  <!-- The first poster is the largest paint on load: fetch it at high priority. -->
+  <link rel="preload" as="image" href="assets/sceneA.webp" fetchpriority="high" />
+  <style>
+    /* Theme the engine here. Unlayered rules beat the engine's defaults, so no !important is needed.
+       Match --meander-bg to the scene background colour; for a dark theme set bg dark and ink light. */
+    :root, .meander-root {
+      --meander-bg: #F5EDE0;
+      --meander-ink: #241d2b;
+      --meander-ink-soft: #5f566b;
+      --meander-accent: #9B7EBD;     /* each section's own accent overrides this at runtime */
+    }
+  </style>
+</head>
+<body>
+  <div id="top"></div>
+  <main id="world"></main>
+  <noscript>
+    <p style="max-width:40ch;margin:20vh auto;font:1.1rem/1.5 system-ui">BRAND is a scroll-through experience and needs JavaScript. One sentence about the brand goes here.</p>
+  </noscript>
+
+  <script src="meander-engine.js"></script>
+  <script>
+    const world = mountMeander(document.getElementById('world'), {
+      brand: { name: 'BRAND', href: '#top' },
+      cta: { label: 'Order now', href: '#finale' },
+      hint: 'scroll to fly in',
+      diveScroll: 1.3,
+      connScroll: 0.9,       // architecture B only
+      crossfade: 0.12,       // 0.08 suits architecture A (one continuous take)
+      sections: [
+        // One object per scene, in order. The first greets the visitor on landing; the last carries the CTA.
+        {
+          id: 'sceneA', label: 'Scene A',
+          still: 'assets/sceneA.webp',
+          clip: 'assets/vid/sceneA.mp4',
+          // Only when the user chose the native 9:16 mobile chain:
+          // stillMobile: 'assets/sceneA-m.webp', clipMobile: 'assets/vid/sceneA-m.mp4',
+          accent: '#8FB98A',
+          // scroll: 1.6, linger: 0.45,   // optional: longer dwell, camera settles mid-scene
+          eyebrow: 'Value prop label',
+          title: 'The hero line.',
+          body: 'One plain-spoken sentence about this stage.',
+          tags: ['Proof', 'Proof', 'Proof'],
+        },
+        // ...middle scenes...
+        {
+          id: 'finale', label: 'The Product',
+          still: 'assets/finale.webp',
+          clip: 'assets/vid/finale.mp4',
+          accent: '#9B7EBD',
+          eyebrow: 'And it all pours into',
+          title: 'One perfect thing.',
+          body: 'The payoff sentence.',
+          cta: { primary: { label: 'Get started', href: '#' }, secondary: { label: 'See more', href: '#' } },
+        },
+      ],
+      // Architecture B: sections.length - 1 connector clips, in order. Architecture A: use [] (the legs are the journey).
+      connectors: [
+        // 'assets/vid/conn1.mp4',
+      ],
+      // connectorsMobile: [ 'assets/vid/conn1-m.mp4' ],   // only with the native 9:16 mobile chain
+    });
+    // In a framework, call world.destroy() when the component unmounts.
+  </script>
+</body>
+</html>
