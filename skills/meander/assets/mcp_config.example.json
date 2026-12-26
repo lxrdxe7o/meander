@@ -1,5 +1,10 @@
 {
   "mcpServers": {
+    "meander": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/meander/mcp/server.mjs"],
+      "timeoutSeconds": 30
+    },
     "flow": {
       "command": "node",
       "args": ["/ABSOLUTE/PATH/TO/flow-mcp/dist/index.js"],
