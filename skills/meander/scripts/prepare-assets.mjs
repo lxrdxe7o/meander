@@ -13,6 +13,8 @@ Commands:
   extract-seams       Save the first and last frame of each rendered clip (the seam handoff frames).
   encode-desktop      Encode a clip for scroll scrubbing (no audio, short GOP, faststart).
   encode-mobile       Encode a native 9:16 clip for phones, plus its matching poster.
+  encode-loop         Encode a looping background hero video (optional crossfade loop + poster).
+  encode-scrub-film   Encode a clip for WebCodecs scrub.js (optional mobile copy + poster).
   seam-contact-sheet  Stack seam pairs side by side into one PNG for visual QA.
   motion-strip        Sample frames across one clip into a grid PNG to spot mid-clip morphs.
 
@@ -64,11 +66,11 @@ function parseArgs(argv, booleans = []) {
 }
 
 function probe(file) {
-  const out = sh("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", file]);
+  const out = sh("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,nb_frames:format=duration", "-of", "json", file]);
   const j = JSON.parse(out);
   const s = (j.streams || [])[0];
   if (!s) fail(`no video stream in ${file}`);
-  return { width: s.width, height: s.height, duration: Number(j.format?.duration || 0) };
+  return { width: s.width, height: s.height, nbFrames: Number(s.nb_frames || 0), duration: Number(j.format?.duration || 0) };
 }
 
 const encoders = () => spawnSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }).stdout || "";
@@ -231,6 +233,106 @@ mobile version. Pass --crop-fallback only when the user knowingly accepted the s
           const frame0 = join(tmp, "frame0.png");
           sh("ffmpeg", ["-v", "error", "-y", "-i", o.out, "-frames:v", "1", frame0]);
           console.log(`${o["poster-out"]}  (${toWebp(frame0, resolve(o["poster-out"]), width, 84)}, poster = frame 0 of the encoded clip)`);
+        } finally {
+          rmSync(tmp, { recursive: true, force: true });
+        }
+      }
+    },
+  },
+
+  "encode-loop": {
+    booleans: [],
+    help: `Usage: node prepare-assets.mjs encode-loop --in <file> --out <file> [--width 1920] [--fps 24] [--crf 26] [--crossfade <sec>] [--poster-out <file.webp>]
+
+Encode a looping background hero video: H.264 yuv420p, no audio, faststart.
+If --crossfade is supplied, crossfades the tail into the head for a seamless loop.
+If --poster-out is supplied, extracts frame 0 of the encoded clip as WebP.`,
+    run(o) {
+      const inp = needFile(o.in, "--in");
+      if (!o.out) fail("--out is required");
+      const width = num(o, "width", 1920);
+      const fps = num(o, "fps", 24);
+      const crf = num(o, "crf", 26);
+      const xfade = o.crossfade !== undefined ? num(o, "crossfade", 0) : 0;
+      const src = probe(inp);
+      const enc = encoders();
+      const hasX264 = /libx264/.test(enc);
+      if (!hasX264 && !/libopenh264/.test(enc)) fail("ffmpeg has neither libx264 nor libopenh264");
+      const codecArgs = hasX264
+        ? ["-c:v", "libx264", "-preset", "slow", "-crf", String(crf), "-pix_fmt", "yuv420p"]
+        : ["-c:v", "libopenh264", "-profile", "high", "-coder", "cabac", "-rc_mode", "quality", "-b:v", "6M", "-pix_fmt", "yuv420p"];
+      mkdirSync(dirname(resolve(o.out)), { recursive: true });
+      const ffArgs = ["-v", "error", "-y", "-i", inp];
+      if (xfade > 0) {
+        if (!src.duration || src.duration <= xfade * 2) {
+          fail(`--crossfade ${xfade} s is too long for a ${src.duration.toFixed(2)} s clip (must be < duration/2)`);
+        }
+        const offset = (src.duration - xfade * 2).toFixed(3);
+        const dur = src.duration.toFixed(3);
+        const xd = xfade.toFixed(3);
+        const graph = `[0:v]scale='min(${width},iw)':-2,fps=${fps},split[a][b];[a]trim=${xd}:${dur},setpts=PTS-STARTPTS[main];[b]trim=0:${xd},setpts=PTS-STARTPTS[head];[main][head]xfade=transition=fade:duration=${xd}:offset=${offset}[v]`;
+        ffArgs.push("-filter_complex", graph, "-map", "[v]");
+      } else {
+        ffArgs.push("-vf", `scale='min(${width},iw)':-2,fps=${fps}`);
+      }
+      ffArgs.push("-an", ...codecArgs, "-movflags", "+faststart", resolve(o.out));
+      sh("ffmpeg", ffArgs);
+      const dst = probe(resolve(o.out));
+      console.log(`${o.out}: ${src.width}x${src.height} -> ${dst.width}x${dst.height}, ${dst.duration.toFixed(2)} s, ${mb(resolve(o.out))}${xfade > 0 ? ` (crossfade ${xfade} s)` : ""}`);
+      if (o["poster-out"]) {
+        const tmp = mkdtempSync(join(tmpdir(), "meander-"));
+        try {
+          const frame0 = join(tmp, "frame0.png");
+          sh("ffmpeg", ["-v", "error", "-y", "-i", resolve(o.out), "-frames:v", "1", frame0]);
+          console.log(`${o["poster-out"]}  (${toWebp(frame0, resolve(o["poster-out"]), width, 82)}, poster = frame 0)`);
+        } finally {
+          rmSync(tmp, { recursive: true, force: true });
+        }
+      }
+    },
+  },
+
+  "encode-scrub-film": {
+    booleans: [],
+    help: `Usage: node prepare-assets.mjs encode-scrub-film --in <file> --out <file> [--mobile-out <file>] [--poster-out <file.webp>] [--crf 22] [--max-width 1920]
+
+Encode a clip for WebCodecs scrub.js: H.264 yuv420p, no audio, faststart.
+Prints frame count and file size (warns if > 15 MB). Optional 1280px mobile copy and frame-0 WebP poster.`,
+    run(o) {
+      const inp = needFile(o.in, "--in");
+      if (!o.out) fail("--out is required");
+      const crf = num(o, "crf", 22);
+      const maxW = num(o, "max-width", 1920);
+      const src = probe(inp);
+      const enc = encoders();
+      const hasX264 = /libx264/.test(enc);
+      if (!hasX264 && !/libopenh264/.test(enc)) fail("ffmpeg has neither libx264 nor libopenh264");
+      const makeArgs = (outFile, width, q) => {
+        const codec = hasX264
+          ? ["-c:v", "libx264", "-preset", "slow", "-crf", String(q), "-pix_fmt", "yuv420p"]
+          : ["-c:v", "libopenh264", "-profile", "high", "-coder", "cabac", "-rc_mode", "quality", "-b:v", width <= 1280 ? "4M" : "8M", "-pix_fmt", "yuv420p"];
+        return ["-v", "error", "-y", "-i", inp, "-an", "-vf", `scale='min(${width},iw)':-2`, ...codec, "-movflags", "+faststart", resolve(outFile)];
+      };
+      mkdirSync(dirname(resolve(o.out)), { recursive: true });
+      sh("ffmpeg", makeArgs(o.out, maxW, crf));
+      const dst = probe(resolve(o.out));
+      const sizeBytes = statSync(resolve(o.out)).size;
+      console.log(`${o.out}: ${src.width}x${src.height} -> ${dst.width}x${dst.height}, ${dst.duration.toFixed(2)} s, ${dst.nbFrames || "?"} frames, ${mb(resolve(o.out))}`);
+      if (sizeBytes > 15 * 1048576) {
+        console.warn(`warning: ${o.out} exceeds the 15 MB desktop budget for scrub.js (raise --crf or trim duration).`);
+      }
+      if (o["mobile-out"]) {
+        mkdirSync(dirname(resolve(o["mobile-out"])), { recursive: true });
+        sh("ffmpeg", makeArgs(o["mobile-out"], 1280, Math.min(28, crf + 2)));
+        const mdst = probe(resolve(o["mobile-out"]));
+        console.log(`${o["mobile-out"]}: ${mdst.width}x${mdst.height}, ${mdst.duration.toFixed(2)} s, ${mdst.nbFrames || "?"} frames, ${mb(resolve(o["mobile-out"]))}`);
+      }
+      if (o["poster-out"]) {
+        const tmp = mkdtempSync(join(tmpdir(), "meander-"));
+        try {
+          const frame0 = join(tmp, "frame0.png");
+          sh("ffmpeg", ["-v", "error", "-y", "-i", resolve(o.out), "-frames:v", "1", frame0]);
+          console.log(`${o["poster-out"]}  (${toWebp(frame0, resolve(o["poster-out"]), maxW, 84)}, poster = frame 0)`);
         } finally {
           rmSync(tmp, { recursive: true, force: true });
         }

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BRAND — Scroll Story</title>
+  <link rel="icon" href="data:," />
+  <meta name="description" content="Scroll to play the story of BRAND." />
+  <style>
+    /* First rule sets background so dark/light themes never flash white on load. */
+    :root {
+      --bg: #0c0c0d;
+      --fg: #f4f2ed;
+      --muted: rgba(244, 242, 237, 0.68);
+      --accent: #d8b58a;
+      --font-display: ui-serif, Georgia, "Times New Roman", serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+    /* Tall scroll wrapper hosting the sticky 100svh film stage */
+    .story {
+      position: relative;
+      height: 540svh; /* ~1.35 screens per beat across 4 beats */
+    }
+    .stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      background-color: var(--bg);
+      /* Fallback poster so frame 0 shows instantly before WebCodecs decodes */
+      background-image: var(--poster, none);
+      background-size: cover;
+      background-position: center;
+    }
+    .stage::after {
+      /* Subtle bottom scrim so overlays stay legible over bright frames */
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(12,12,13,0.18) 0%, rgba(12,12,13,0) 32%, rgba(12,12,13,0.58) 100%);
+    }
+    #film {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .beats {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .beat {
+      position: absolute;
+      left: clamp(20px, 6vw, 72px);
+      bottom: clamp(44px, 10svh, 96px);
+      max-width: min(560px, calc(100vw - 40px));
+      opacity: 0;
+      transform: translateY(18px);
+      will-change: opacity, transform;
+    }
+    .beat.is-end {
+      right: clamp(20px, 6vw, 72px);
+      left: auto;
+      text-align: right;
+    }
+    .beat__label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .beat__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(2.4rem, 6vw, 5.2rem);
+      line-height: 0.96;
+      letter-spacing: -0.025em;
+    }
+    .beat__sub {
+      margin: 14px 0 0;
+      font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .cta {
+      display: inline-block;
+      margin-top: 22px;
+      padding: 13px 28px;
+      border-radius: 999px;
+      background: var(--fg);
+      color: var(--bg);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      min-height: 44px;
+      line-height: 18px;
+      pointer-events: auto;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cta:hover { transform: translateY(-2px); }
+
+    .outro {
+      position: relative;
+      padding: clamp(64px, 12vh, 140px) clamp(20px, 6vw, 72px);
+      border-top: 1px solid rgba(244, 242, 237, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    .outro p { max-width: 48ch; color: var(--muted); line-height: 1.6; margin: 0; }
+
+    @media (max-width: 640px) {
+      .beat, .beat.is-end {
+        left: 20px;
+        right: 20px;
+        bottom: calc(36px + env(safe-area-inset-bottom));
+        text-align: left;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .beat { transform: none !important; }
+      .cta { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="story" id="story" aria-label="Scroll story">
+      <div class="stage" id="stage">
+        <canvas id="film" aria-hidden="true"></canvas>
+        <div class="beats">
+          <article class="beat" data-window="0,0,0.6,0.95">
+            <h1 class="beat__title">Replace with your hero line.</h1>
+            <p class="beat__sub">One plain, sharp sentence for the visitor.</p>
+          </article>
+          <article class="beat" data-window="1.0,1.3,1.8,2.15">
+            <span class="beat__label">02 / Turning point</span>
+            <h2 class="beat__title">Slow the film where people read.</h2>
+            <p class="beat__sub">Non-linear scroll mapping holds each key frame.</p>
+          </article>
+          <article class="beat is-end" data-window="2.4,2.75,9,9">
+            <span class="beat__label">03 / Payoff</span>
+            <h2 class="beat__title">Ready to start.</h2>
+            <p class="beat__sub">Wire the button below to your real link or endpoint.</p>
+            <a class="cta" href="#details">Take action</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="outro" id="details">
+      <p>Replace this section with practical facts in the same visual world: what you offer, hours or pricing, and a real contact method.</p>
+    </section>
+  </main>
+
+  <noscript>
+    <p style="max-width:42ch;margin:16vh auto;padding:0 20px;line-height:1.6;">
+      This scroll story requires JavaScript. Replace with a short summary and contact link.
+    </p>
+  </noscript>
+
+  <script type="module">
+    // Swap in your own encoded clips + matching stills (clips.length + 1).
+    // When empty, the stage renders a clean gradient/poster fallback with zero console errors.
+    const CONFIG = {
+      clips: [
+        // 'assets/clip-1.mp4',
+        // 'assets/clip-2.mp4',
+      ],
+      stills: [
+        // 'assets/still-1.webp',
+        // 'assets/still-2.webp',
+        // 'assets/still-3.webp',
+      ],
+      // Non-linear [scrollScreens, filmTime] pairs: flat where visitors read, steep between beats.
+      curve: [
+        [0.0, 0.0],
+        [0.85, 0.25],
+        [1.3, 1.0],
+        [1.95, 1.2],
+        [2.75, 2.0],
+      ],
+      focus: (t) => 0.5, // horizontal pan (0 left .. 1 right) for narrow screens
+    };
+
+    const story = document.getElementById('story');
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('film');
+    const beats = [...document.querySelectorAll('.beat')].map((el) => ({
+      el,
+      cta: el.querySelector('a, button'),
+      w: el.dataset.window.split(',').map(Number),
+    }));
+
+    if (CONFIG.stills[0]) {
+      stage.style.setProperty('--poster', `url("${CONFIG.stills[0]}")`);
+    }
+
+    const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reduce = reduceMQ.matches;
+    reduceMQ.addEventListener('change', (e) => { reduce = e.matches; });
+
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+
+    function sampleCurve(s) {
+      const pts = CONFIG.curve;
+      if (!pts.length) return 0;
+      if (s <= pts[0][0]) return pts[0][1];
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1];
+        const [x1, y1] = pts[i];
+        if (s <= x1) return y0 + ((s - x0) / Math.max(1e-5, x1 - x0)) * (y1 - y0);
+      }
+      return pts[pts.length - 1][1];
+    }
+
+    let film = null;
+    if (CONFIG.clips.length) {
+      import('./scrub.js').then(({ createFilm }) => {
+        film = createFilm(canvas, {
+          clips: CONFIG.clips,
+          stills: CONFIG.stills,
+          focus: CONFIG.focus,
+          fit: 'cover',
+        });
+      }).catch(() => {});
+    }
+
+    // Subtle coded fallback visual when no clips are wired yet.
+    const ctx = canvas.getContext('2d');
+    function drawFallback(t) {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const W = Math.round(canvas.clientWidth * dpr);
+      const H = Math.round(canvas.clientHeight * dpr);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0c0c0d';
+      ctx.fillRect(0, 0, W, H);
+      const p = clamp(t / Math.max(1, CONFIG.curve[CONFIG.curve.length - 1][1]), 0, 1);
+      const cx = W * (0.68 - p * 0.24);
+      const cy = H * (0.48 - p * 0.06);
+      const r = Math.min(W, H) * (0.28 + p * 0.14);
+      const g = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r * 1.6);
+      g.addColorStop(0, 'rgba(216,181,138,0.28)');
+      g.addColorStop(0.55, 'rgba(216,181,138,0.06)');
+      g.addColorStop(1, 'rgba(12,12,13,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    let s = 0;
+    let last = performance.now();
+    function tick(now) {
+      const dt = Math.min(64, Math.max(0, now - last));
+      last = now;
+      const vh = window.innerHeight || 1;
+      const rect = story.getBoundingClientRect();
+      const maxScroll = Math.max(1, story.offsetHeight - vh);
+      const goal = clamp(-rect.top, 0, maxScroll) / vh;
+      s = reduce ? goal : s + (goal - s) * (1 - Math.exp(-dt / 120));
+
+      const t = sampleCurve(s);
+      if (film) film.draw(t);
+      else if (!CONFIG.stills[0]) drawFallback(t);
+
+      for (const b of beats) {
+        const [a0, a1, b0, b1] = b.w;
+        const enter = a1 > a0 ? smooth((s - a0) / (a1 - a0)) : (s >= a0 ? 1 : 0);
+        const exit = b1 > b0 ? smooth((b1 - s) / (b1 - b0)) : (s <= b0 ? 1 : 0);
+        const op = Math.min(enter, exit);
+        b.el.style.opacity = op.toFixed(3);
+        b.el.style.transform = reduce ? 'none' : `translateY(${((1 - op) * 18).toFixed(1)}px)`;
+        b.el.style.pointerEvents = op > 0.5 ? 'auto' : 'none';
+        if (b.cta) b.cta.inert = op <= 0.5;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

@@ -5,7 +5,7 @@ description: Guardrails for building scroll-scrubbed worlds with Google Flow via
 
 # Meander + Flow guardrails
 
-Apply these whenever you drive `flow-mcp` tools (`flow_*`) to build a Meander scroll-scrubbed world.
+Apply these whenever you drive `flow-mcp` tools (`flow_*`) in any Meander mode (Fly-Through World, Cinematic Scroll, Walk-In, or Web Builder).
 
 - Call `flow_status` first. Never queue paid video before you have a live quote (a `flow_generate` probe with `max_credits: 0` spends nothing and returns Flow's own price) and the user has approved the total.
 - A tool reply with `still_working` and a `task_id` means Flow is still busy, not that it failed. Poll with `flow_wait` and never call the same tool again; a repeat can pay twice.

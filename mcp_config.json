@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "meander": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/mcp/server.mjs"],
+      "timeoutSeconds": 30
+    }
+  }
+}

@@ -2,28 +2,30 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "meander",
   "displayName": "Meander",
-  "version": "1.0.0",
-  "description": "Build immersive scroll-scrubbed fly-through world landing pages using Google Flow via flow-mcp, with seamless frame-locked camera chains and portable JS scrubbing.",
+  "version": "2.0.0",
+  "description": "Unified master web design & cinematic experience system: 36 reference designs, 58 technique recipes, 166 curated media assets, offline local catalog MCP, dual scroll-scrub engines (scrub.js + meander-engine.js), visual/DOM QA (shoot.py), and native orchestration with Stitch, Blender, Google Flow (flow-mcp), and Cloudflare MCPs.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Build a scroll-scrubbed diorama landing page for my brand using Google Flow",
-    "Run a preflight check for Meander and verify my flow-mcp setup",
-    "Audit the camera seams and mobile playback on my Meander landing page"
+    "Build an award-level dark SaaS landing page hero using Meander",
+    "Create a cinematic scroll-story or walk-in website for my business",
+    "Build a scroll-scrubbed diorama fly-through world using Google Flow"
   ],
   "author": {
     "name": "meander"
   },
   "license": "MIT",
   "keywords": [
+    "web-design",
+    "design-system",
+    "landing-page",
+    "cinematic-scroll",
+    "walk-in",
+    "motionsites",
+    "webgl",
+    "threejs",
     "google-flow",
     "flow-mcp",
-    "scroll-cinematic",
-    "landing-page",
-    "diorama",
-    "video",
-    "omni",
-    "veo",
-    "nano-banana",
-    "scrollytelling"
+    "scrollytelling",
+    "mcp"
   ]
 }
